@@ -415,6 +415,11 @@ là món quà vô cùng quý giá và ý nghĩa
 <div id="toast"></div>
 
 <script>
+/* Mở lại thiệp luôn bắt đầu từ đầu trang (không nhớ vị trí cuộn cũ) */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.scrollTo(0, 0);
+addEventListener("load", () => window.scrollTo(0, 0));
+
 /* =====================================================================
    THÔNG TIN THIỆP — sửa ở đây
    ===================================================================== */
@@ -662,6 +667,7 @@ function startMusic(){
 }
 
 $("#openBtn").onclick = () => {
+  window.scrollTo(0, 0);
   $("#cover").classList.add("hide");
   document.body.classList.remove("locked");
   try { pianoChime(); } catch (e) {}

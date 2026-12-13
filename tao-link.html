@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Tạo link mời riêng</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Lora",serif;background:#fdf6f7;color:#933845;padding:28px 16px}
+  .box{max-width:560px;margin:0 auto;background:#fff;border:1px solid #CB5D6C44;border-radius:20px;padding:24px}
+  h1{font-size:20px;color:#CB5D6C;text-align:center;margin-bottom:6px}
+  p.note{font-size:13px;text-align:center;opacity:.8;margin-bottom:18px}
+  textarea{width:100%;min-height:150px;border:1px solid #CB5D6C88;border-radius:10px;padding:12px;font:inherit;font-size:15px;color:#933845;outline:none}
+  .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  button{border:none;border-radius:999px;padding:9px 18px;background:#CB5D6C;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+  button.ghost{background:#fff;color:#CB5D6C;border:1px solid #CB5D6C}
+  ul{list-style:none;margin-top:20px;display:flex;flex-direction:column;gap:10px}
+  li{border:1px solid #CB5D6C33;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+  li .info{flex:1;min-width:0}
+  li .n{font-weight:600;color:#CB5D6C}
+  li a{font-size:12.5px;color:#933845;word-break:break-all}
+  li button{padding:6px 12px;font-size:12px;flex-shrink:0}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,80px);background:#933845;color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;transition:.3s}
+  #toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Tạo link mời riêng</h1>
+  <p class="note">Mỗi dòng một tên khách, ví dụ: Cô Hoa, Anh Tuấn & Chị Hà, Gia đình chú Minh</p>
+  <textarea id="names" placeholder="Cô Hoa&#10;Anh Tuấn & Chị Hà&#10;Gia đình chú Minh"></textarea>
+  <div class="row">
+    <button id="make">Tạo link</button>
+    <button class="ghost" id="copyAll">Sao chép tất cả</button>
+  </div>
+  <ul id="list"></ul>
+</div>
+<div id="toast"></div>
+<script>
+  const BASE = location.origin.startsWith("http") ? location.origin : "https://thiepcuoitinhyeu.site";
+  const $ = s => document.querySelector(s);
+  const slug = n => encodeURIComponent(n.trim().replace(/\s+/g, "-"));
+  const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  let items = [];
+  function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
+  function copy(t){ navigator.clipboard.writeText(t).then(() => toast("Đã sao chép")); }
+  function make(){
+    const names = $("#names").value.split("\n").map(s => s.trim()).filter(Boolean);
+    localStorage.setItem("guestNames", $("#names").value);
+    items = names.map(n => ({ n, url: `${BASE}/${slug(n)}` }));
+    $("#list").innerHTML = items.map((it, i) => `<li><div class="info"><div class="n">${esc(it.n)}</div><a href="${it.url}" target="_blank">${esc(decodeURIComponent(it.url))}</a></div><button data-i="${i}">Sao chép</button></li>`).join("");
+  }
+  $("#make").onclick = make;
+  $("#list").onclick = e => { const b = e.target.closest("button"); if (b) copy(items[b.dataset.i].url); };
+  $("#copyAll").onclick = () => { if (!items.length) make(); copy(items.map(it => `${it.n}: ${it.url}`).join("\n")); };
+  $("#names").value = localStorage.getItem("guestNames") || "";
+  if ($("#names").value) make();
+</script>
+</body>
+</html>

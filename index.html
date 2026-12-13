@@ -452,8 +452,16 @@ $("#cv-g").textContent = $("#h-g").textContent = CONFIG.groom.short;
 $("#cv-b").textContent = $("#h-b").textContent = CONFIG.bride.short;
 $("#cv-date").textContent = `${D.getDate()} tháng ${D.getMonth()+1}, ${D.getFullYear()}`;
 $("#h-date").textContent = `${pad(D.getDate())}.${pad(D.getMonth()+1)}.${D.getFullYear()}`;
-const to = new URLSearchParams(location.search).get("to");
-if (to) $("#cv-guest").textContent = "Thân mời " + to;
+// Tên khách: thiepcuoitinhyeu.site/Cô-Hoa  hoặc  ?to=Cô Hoa
+let to = new URLSearchParams(location.search).get("to");
+if (!to) {
+  const seg = location.pathname.split("/").filter(Boolean).pop() || "";
+  if (seg && !/\.html?$/i.test(seg)) { try { to = decodeURIComponent(seg); } catch (e) { to = seg; } }
+}
+if (to) {
+  to = to.replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (to) { $("#cv-guest").textContent = "Thân mời " + to; document.title = `Thân mời ${to} — Thiệp cưới Khắc Cường & Kim Lan`; }
+}
 $("#gf").textContent = CONFIG.groomFather; $("#gm").textContent = CONFIG.groomMother;
 $("#bf").textContent = CONFIG.brideFather; $("#bm").textContent = CONFIG.brideMother;
 $("#g-full").textContent = CONFIG.groom.full; $("#b-full").textContent = CONFIG.bride.full;

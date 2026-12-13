@@ -1,4 +1,8 @@
 {
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/:guest", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(images/.*|.*\\.m4a|.*\\.mp3)",

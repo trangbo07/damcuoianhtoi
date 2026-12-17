@@ -17,11 +17,15 @@
   button{border:none;border-radius:999px;padding:9px 18px;background:#CB5D6C;color:#fff;font:inherit;font-size:14px;cursor:pointer}
   button.ghost{background:#fff;color:#CB5D6C;border:1px solid #CB5D6C}
   ul{list-style:none;margin-top:20px;display:flex;flex-direction:column;gap:10px}
-  li{border:1px solid #CB5D6C33;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
-  li .info{flex:1;min-width:0}
-  li .n{font-weight:600;color:#CB5D6C}
-  li a{font-size:12.5px;color:#933845;word-break:break-all}
-  li button{padding:6px 12px;font-size:12px;flex-shrink:0}
+  li{border:1px solid #CB5D6C33;border-radius:14px;padding:12px 14px}
+  li.done{background:#fdf1f3}
+  li .n{font-weight:600;font-size:17px;color:#CB5D6C}
+  li .u{font-size:12.5px;opacity:.75;word-break:break-all;margin-top:2px}
+  li .act{display:flex;gap:8px;margin-top:10px}
+  li .copy{flex:1;padding:12px;font-size:15px}
+  li.done .copy{background:#fff;color:#CB5D6C;border:1px solid #CB5D6C}
+  li .open{padding:12px 18px;font-size:14px;border:1px solid #CB5D6C66;border-radius:999px;color:#933845;text-decoration:none}
+  .count{font-size:13px;margin-top:16px;opacity:.8}
   #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,80px);background:#933845;color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;transition:.3s}
   #toast.show{transform:translate(-50%,0)}
 </style>
@@ -29,12 +33,13 @@
 <body>
 <div class="box">
   <h1>Tạo link mời riêng</h1>
-  <p class="note">Mỗi dòng một tên khách, ví dụ: Cô Hoa, Anh Tuấn & Chị Hà, Gia đình chú Minh</p>
+  <p class="note">Nhập mỗi dòng một tên khách, link tự hiện ở dưới. Bấm "Sao chép link" rồi dán vào Messenger hoặc Zalo.</p>
   <textarea id="names" placeholder="Cô Hoa&#10;Anh Tuấn & Chị Hà&#10;Gia đình chú Minh"></textarea>
   <div class="row">
-    <button id="make">Tạo link</button>
     <button class="ghost" id="copyAll">Sao chép tất cả</button>
+    <button class="ghost" id="reset">Xoá dấu đã chép</button>
   </div>
+  <div class="count" id="count"></div>
   <ul id="list"></ul>
 </div>
 <div id="toast"></div>
@@ -44,19 +49,42 @@
   const slug = n => encodeURIComponent(n.trim().replace(/\s+/g, "-"));
   const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let items = [];
-  function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
-  function copy(t){ navigator.clipboard.writeText(t).then(() => toast("Đã sao chép")); }
-  function make(){
-    const names = $("#names").value.split("\n").map(s => s.trim()).filter(Boolean);
-    localStorage.setItem("guestNames", $("#names").value);
-    items = names.map(n => ({ n, url: `${BASE}/${slug(n)}` }));
-    $("#list").innerHTML = items.map((it, i) => `<li><div class="info"><div class="n">${esc(it.n)}</div><a href="${it.url}" target="_blank">${esc(decodeURIComponent(it.url))}</a></div><button data-i="${i}">Sao chép</button></li>`).join("");
+  const load = () => { try { return new Set(JSON.parse(localStorage.getItem("copiedNames") || "[]")); } catch (e) { return new Set(); } };
+  const done = load();   // những tên đã sao chép
+  const save = () => localStorage.setItem("copiedNames", JSON.stringify([...done]));
+  let tt;
+  function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 1800); }
+  async function copy(t){
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    // dự phòng cho trình duyệt trong Zalo/Messenger
+    const x = document.createElement("textarea");
+    x.value = t; x.readOnly = true; x.style.cssText = "position:fixed;top:0;left:0;min-height:0;height:1px;opacity:0";
+    document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    x.remove(); return ok;
   }
-  $("#make").onclick = make;
-  $("#list").onclick = e => { const b = e.target.closest("button"); if (b) copy(items[b.dataset.i].url); };
-  $("#copyAll").onclick = () => { if (!items.length) make(); copy(items.map(it => `${it.n}: ${it.url}`).join("\n")); };
+  function make(){
+    const names = [...new Set($("#names").value.split("\n").map(s => s.trim()).filter(Boolean))];
+    localStorage.setItem("guestNames", $("#names").value);
+    // ?v=2: để Messenger không dùng lại khung xem trước cũ bị mất tên
+    items = names.map(n => ({ n, url: `${BASE}/${slug(n)}?v=2` }));
+    $("#list").innerHTML = items.map((it, i) => `<li class="${done.has(it.n) ? "done" : ""}"><div class="n">${esc(it.n)}</div><div class="u">thiepcuoitinhyeu.site/${esc(it.n.replace(/\s+/g, "-"))}</div><div class="act"><button class="copy" data-i="${i}">${done.has(it.n) ? "✓ Đã chép, chép lại" : "Sao chép link"}</button><a class="open" href="${it.url}" target="_blank" rel="noopener">Xem thử</a></div></li>`).join("");
+    $("#count").textContent = items.length ? `Đã chép ${items.filter(it => done.has(it.n)).length}/${items.length} khách` : "";
+  }
+  $("#names").oninput = make;
+  $("#list").onclick = async e => {
+    const b = e.target.closest(".copy"); if (!b) return;
+    const it = items[b.dataset.i];
+    if (!await copy(it.url)) return toast("Không chép được, hãy mở bằng Safari/Chrome");
+    done.add(it.n); save(); make(); toast("Đã chép link của " + it.n);
+  };
+  $("#copyAll").onclick = async () => {
+    if (!items.length) return toast("Chưa có tên khách nào");
+    toast(await copy(items.map(it => `${it.n}: ${it.url}`).join("\n")) ? `Đã chép ${items.length} link` : "Không chép được, hãy mở bằng Safari/Chrome");
+  };
+  $("#reset").onclick = () => { done.clear(); save(); make(); };
   $("#names").value = localStorage.getItem("guestNames") || "";
-  if ($("#names").value) make();
+  make();
 </script>
 </body>
 </html>

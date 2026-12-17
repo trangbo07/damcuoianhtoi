@@ -729,23 +729,38 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") showLb(li+1);
 });
 
-/* ---- Xác nhận & lời chúc (lưu trên trình duyệt) ---- */
+/* ---- Xác nhận (lưu trên trình duyệt) & lời chúc (lưu chung qua /api/wishes, ai cũng thấy) ---- */
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2400); }
 const store = (k, v) => { const a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({...v, at: new Date().toISOString()}); localStorage.setItem(k, JSON.stringify(a)); };
-function renderWishes(){
-  const a = JSON.parse(localStorage.getItem("wishes") || "[]");
+function renderWishes(a){
   $("#wishes").innerHTML = a.length
     ? a.slice().reverse().map(w => `<div class="wish"><div class="w-n">${esc(w.name)}</div><div class="w-m">${esc(w.msg)}</div><div class="w-t">${new Date(w.at).toLocaleString("vi-VN")}</div></div>`).join("")
     : `<div class="empty">Hãy là người đầu tiên gửi lời chúc ♥</div>`;
 }
-$("#rsvpForm").addEventListener("submit", e => {
+async function callWishes(opt){
+  const r = await fetch("/api/wishes", opt);
+  if (!r.ok) throw new Error("wishes " + r.status);
+  return r.json();
+}
+let sent = false;   // đã gửi thì không để danh sách cũ tải chậm ghi đè
+$("#rsvpForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const v = Object.fromEntries(new FormData(e.target));
-  store("rsvp", v);
-  if (v.msg && v.msg.trim()) store("wishes", {name: v.name, msg: v.msg.trim()});
-  e.target.reset(); renderWishes(); toast("Cảm ơn bạn đã gửi lời nhắn ♥");
+  const f = e.target, btn = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
+  const msg = (v.msg || "").trim();
+  btn.disabled = true;
+  try {
+    if (msg) {
+      const list = await callWishes({method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:v.name, msg})});
+      sent = true; renderWishes(list); $("#wishes").scrollTop = 0;
+    }
+    store("rsvp", v);
+    f.reset(); toast("Cảm ơn bạn đã gửi lời nhắn ♥");
+  } catch (err) {
+    toast("Chưa gửi được, bạn thử lại giúp nhé");   // giữ nguyên nội dung đã nhập
+  } finally { btn.disabled = false; }
 });
-renderWishes();
+renderWishes([]);
+callWishes().then(a => { if (!sent) renderWishes(a); }).catch(() => {});
 
 /* ---- Mở thiệp, nhạc, cánh hoa ---- */
 const au = $("#bgm");

@@ -1,2 +1,5 @@
 images/OKEEE/
 thong-tin-thiep.txt
+node_modules/
+.vercel/
+.env*

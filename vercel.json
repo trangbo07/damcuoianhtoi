@@ -1,5 +1,13 @@
 {
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "damcuoianhtoi.vercel.app" }],
+      "destination": "https://www.thiepcuoitinhyeu.site/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/:guest", "destination": "/index.html" }
   ],

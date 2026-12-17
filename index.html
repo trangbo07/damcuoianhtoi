@@ -446,7 +446,7 @@ CỦA HAI CON CHÚNG TÔI</div>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-7-7.6-7-13a7 7 0 0 1 14 0c0 5.4-7 13-7 13z"/><circle cx="12" cy="9" r="2.5"/></svg>
           CHỈ ĐƯỜNG
         </a>
-        <a class="btn" href="#rsvp" style="background:#fff;color:var(--c1);border:1px solid var(--c1)">XÁC NHẬN THAM DỰ</a>
+        <a class="btn" href="#rsvp" style="background:#fff;color:var(--c1);border:1px solid var(--c1)">GỬI LỜI CHÚC</a>
       </div>
     </div>
   </section>
@@ -504,23 +504,13 @@ CỦA HAI CON CHÚNG TÔI</div>
     <svg class="deco" viewBox="-110 -90 220 180" style="width:170px;left:-90px;top:20px;transform:rotate(25deg)"><use href="#bouquet"/></svg>
     <svg class="deco" viewBox="0 -60 160 70" style="width:220px;right:-110px;bottom:120px;transform:rotate(-25deg)"><use href="#branch"/></svg>
     <span class="fheart" style="right:12%;top:6%;animation-delay:1s">♥</span>
-    <div class="script reveal" style="font-size:44px;line-height:1">Xác nhận tham dự</div>
+    <div class="script reveal" style="font-size:44px;line-height:1">Gửi lời chúc</div>
     <div class="orn-line reveal">♥</div>
-    <p class="rsvp-intro reveal">Hãy xác nhận sự có mặt của bạn để chúng mình chuẩn bị đón tiếp một cách chu đáo nhất. Trân trọng!</p>
+    <p class="rsvp-intro reveal">Mỗi lời chúc của bạn là một món quà quý giá với chúng mình. Trân trọng cảm ơn!</p>
     <form class="form reveal" id="rsvpForm">
       <input name="name" placeholder="Tên của bạn*" maxlength="100" required>
-      <textarea name="msg" rows="4" placeholder="Gửi lời nhắn đến cô dâu chú rể" maxlength="1000"></textarea>
-      <select name="attend" required>
-        <option value="" disabled selected>Bạn sẽ đến chứ?</option>
-        <option value="Có">Có, tôi sẽ đến</option>
-        <option value="Không">Rất tiếc, tôi không đến được</option>
-        <option value="Chưa chắc">Tôi chưa chắc chắn</option>
-      </select>
-      <select name="guests">
-        <option value="" disabled selected>Số người đi cùng bạn?</option>
-        <option>Chỉ mình tôi</option><option>2 người</option><option>3 người</option><option>4 người</option><option>5 người trở lên</option>
-      </select>
-      <button class="btn" type="submit">GỬI LỜI NHẮN &amp; XÁC NHẬN</button>
+      <textarea name="msg" rows="4" placeholder="Gửi lời chúc đến cô dâu chú rể*" maxlength="1000" required></textarea>
+      <button class="btn" type="submit">GỬI LỜI CHÚC</button>
     </form>
 
     <div class="wish-h reveal">Lời Chúc Yêu Thương</div>
@@ -729,9 +719,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") showLb(li+1);
 });
 
-/* ---- Xác nhận (lưu trên trình duyệt) & lời chúc (lưu chung qua /api/wishes, ai cũng thấy) ---- */
+/* ---- Lời chúc (lưu chung qua /api/wishes, ai cũng thấy) ---- */
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2400); }
-const store = (k, v) => { const a = JSON.parse(localStorage.getItem(k) || "[]"); a.push({...v, at: new Date().toISOString()}); localStorage.setItem(k, JSON.stringify(a)); };
 function renderWishes(a){
   $("#wishes").innerHTML = a.length
     ? a.slice().reverse().map(w => `<div class="wish"><div class="w-n">${esc(w.name)}</div><div class="w-m">${esc(w.msg)}</div><div class="w-t">${new Date(w.at).toLocaleString("vi-VN")}</div></div>`).join("")
@@ -746,15 +735,11 @@ let sent = false;   // đã gửi thì không để danh sách cũ tải chậm 
 $("#rsvpForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector("button"), v = Object.fromEntries(new FormData(f));
-  const msg = (v.msg || "").trim();
   btn.disabled = true;
   try {
-    if (msg) {
-      const list = await callWishes({method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:v.name, msg})});
-      sent = true; renderWishes(list); $("#wishes").scrollTop = 0;
-    }
-    store("rsvp", v);
-    f.reset(); toast("Cảm ơn bạn đã gửi lời nhắn ♥");
+    const list = await callWishes({method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:v.name, msg:v.msg})});
+    sent = true; renderWishes(list); $("#wishes").scrollTop = 0;
+    f.reset(); toast("Cảm ơn lời chúc của bạn ♥");
   } catch (err) {
     toast("Chưa gửi được, bạn thử lại giúp nhé");   // giữ nguyên nội dung đã nhập
   } finally { btn.disabled = false; }
